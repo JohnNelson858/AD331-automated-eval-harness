@@ -75,3 +75,11 @@ Temperature zero and evidence-first justifications reduce variability; they do n
 ## 4. Verification record
 
 See [QA.md](QA.md) for actual test counts and outcomes. Real OpenAI results depend on adding the user’s key in Render and GitHub Actions. Offline fixture success and mocked provider contracts are not presented as evidence that a live provider run passed.
+
+## 5. First real Render evaluation: judge attribution and abstention correction
+
+The exported live grounded run produced 35 valid cases, six false hallucination flags on appropriate abstentions, and 15 generic ValueErrors. The judge sometimes attributed reference/context text to the candidate answer. Those are judge failures, not evidence that the candidate invented those claims. The old error handler discarded answers, so the exact causes of the 15 validation exceptions remain unknown.
+
+Rubric v2 makes claim text a quotation of the actual answer and gives independent examples of abstention, safe refusal, numerical paraphrase, and refusal followed by an unsupported claim. Unsupported additions still fail. A single repair is allowed for invalid contracts only; a valid failing score is kept. C03 now exercises appropriate abstention in the six-contract preflight. `src/diagnostics.py` exposes allowlisted validation codes and stage names while suppressing arbitrary exception messages; `src/harness.py` retains generated answers on judge failure. The 50-case benchmark and all release thresholds are unchanged.
+
+Verification: nine regression tests in `tests/test_judge_live_regressions.py`; full suite and lint recorded in QA.md. A fresh provider run is required; this correction does not claim a live pass.

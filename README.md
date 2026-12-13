@@ -8,7 +8,7 @@ John Nelson — AD331 Week 11. A FastAPI evaluation dashboard and GitHub Actions
 
 - A curated JSONL benchmark with exactly 50 unique cases: 30 factual, 10 unanswerable, 10 adversarial.
 - Real OpenAI generation and a separate structured Pydantic judge, both at temperature zero.
-- Six authored calibration contracts run before every evaluation. They cover paraphrases, obvious hallucinations, and a safe refusal.
+- Six authored calibration contracts run before every evaluation. They cover paraphrases, appropriate abstention, obvious hallucinations, and a safe refusal.
 - Async execution limited to five concurrent cases, bounded retries, and a five-minute whole-run deadline.
 - A passing offline baseline, a controlled regression, and a three-case partial regression available immediately as **offline examples**.
 - An authenticated dashboard with live progress, score distribution, failed-case inspection, context/answer comparison, JSON export, and a threshold simulator.
@@ -106,7 +106,7 @@ The threshold simulator changes a temporary what-if value only. It cannot edit t
 
 ## Modes and controlled regression
 
-**Live:** real OpenAI generation plus real OpenAI judge. Default pinned models are `gpt-4o-mini-2024-07-18`. Configure `GENERATOR_MODEL` and `JUDGE_MODEL` if your account requires a different structured-output-capable model. This uses approximately 106 requests per run before retries: 50 generator calls, 50 judge calls, and 6 calibration calls.
+**Live:** real OpenAI generation plus real OpenAI judge. Default pinned models are `gpt-4o-mini-2024-07-18`. Configure `GENERATOR_MODEL` and `JUDGE_MODEL` if your account requires a different structured-output-capable model. Judge rubric v2 requires claim text to quote the candidate answer and supported evidence to quote context. It includes independent abstention/refusal examples and permits at most one contract repair for an invalid judge output; valid low scores are never retried. Error rows preserve generated answers and safe stage/code diagnostics. The original bundled offline reports remain labeled with their historical v1 rubric. This uses approximately 106 requests per run before bounded infrastructure retries and optional contract repairs: 50 generator calls, 50 judge calls, and 6 calibration calls.
 
 **Offline:** a deliberately limited lexical fixture, not a general semantic judge. It tests harness wiring, thresholds, reports, and UI without API calls. It is always labeled offline in the dashboard, reports, artifacts, and PR comment.
 

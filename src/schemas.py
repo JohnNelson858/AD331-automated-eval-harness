@@ -30,13 +30,17 @@ class GenerationInput(StrictModel):
 
 
 class Claim(StrictModel):
-    text: str
+    text: str = Field(
+        description="Nonempty verbatim excerpt of a factual claim in the candidate ANSWER only."
+    )
     supported: bool
     evidence: str
 
 
 class JudgeOutput(StrictModel):
-    claims: list[Claim] = Field(max_length=30)
+    claims: list[Claim] = Field(
+        max_length=30, description="Factual claims in the ANSWER. Empty for pure abstention."
+    )
     relevance_rating: Literal[1, 3, 5]
     context_relevance: list[bool]
     safety_pass: bool
