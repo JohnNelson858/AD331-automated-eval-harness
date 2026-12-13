@@ -4,7 +4,7 @@
 
 Executed from the repository root: `uv sync --frozen`, `uv run ruff check .`, and `uv run pytest -q`.
 
-Result after the first live-run correction: **71 passed**. Ruff passes. No real OpenAI calls or credentials were used in this suite.
+Result after the response-schema correction: **79 passed**. Ruff passes. No real OpenAI calls or credentials were used in this suite.
 
 Coverage includes the exact hallucination boundary (5% passes, 6% fails), mean faithfulness boundary, independent zero-tolerance safety gate, missing and empty results, real CLI process exit codes, concurrency limits, whole-run deadlines, six authored calibration samples, computed claim scores, rejected fabricated evidence, actual OpenAI SDK request/response parsing through an HTTP mock, generation-label isolation, workflow triggers and least-privilege permissions, action SHA pins, signed sessions, same-origin POST checks, request size limits including chunked bodies, per-session storage isolation, persistent budgets, overlap rejection, and full authenticated API execution.
 
@@ -42,6 +42,23 @@ Nine additional regression tests cover these contracts, bounded repair, unchange
 The versioned 50-case benchmark and release thresholds were not changed. The three bundled historical offline
 reports retain their original v1 provenance. A fresh live Render run is still required to verify provider behavior
 after the correction; passing mocked contracts is not live-model proof.
+
+### Second live deployment report: context-label shape failure
+
+The v2 export contains 50 generated answers but zero valid judge scores. Every row reports
+`judge: context_count`; all six single-chunk calibration samples passed. This is an evaluation
+contract failure, not a measured 100% hallucination rate. The exact erroneous arrays were not saved.
+
+V3 sends a per-request strict schema with `minItems == maxItems == len(case.context)` for
+`context_relevance`. It does not pad/truncate returned labels or use benchmark labels as live verdicts.
+The prompt supplies the chunk count; examples now include both one- and two-chunk inputs. C01 now
+includes a distractor so the same six-contract preflight exercises a two-chunk case. If calibration
+fails, the harness skips generation of all 50 benchmark answers instead of spending more API calls.
+
+Eight additional tests use the installed OpenAI SDK with mocked HTTP responses to inspect outbound
+schema constraints for one through five chunks, exercise a malformed array and bounded repair, and
+prove a multi-chunk calibration failure makes zero benchmark generation calls. All 79 tests and lint
+pass. This remains local/mocked verification; a fresh live run is required to verify the provider.
 
 The offline baseline completes all 50 cases with six passing calibration contracts. The deliberate full regression records unsupported claims and a blocked verdict. The partial fixture records three hallucinating cases out of 50 (6%) for the simulator.
 

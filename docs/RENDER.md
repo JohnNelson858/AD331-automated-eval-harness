@@ -30,9 +30,9 @@ Optional model overrides: `GENERATOR_MODEL` and `JUDGE_MODEL`. Defaults are `gpt
 
 4. Deploy. Open your Render service URL, such as `https://your-service-name.onrender.com`. The root URL is the frontend and backend in this single-service design.
 5. To check health, append `/api/health` to **your actual URL**. For example, if your Render URL is `https://harbor-example.onrender.com`, open `https://harbor-example.onrender.com/api/health`. That example hostname is not your deployment.
-6. Expect `status: ok`, `benchmark_cases: 50`, and `live_available: true`. If status says `setup_required`, check the access code and session secret. If live_available is false, check the API key.
+6. Expect `status: ok`, `benchmark_cases: 50`, `live_available: true`, and `judge_rubric: harbor-evidence-v3`. The rubric value confirms the current correction is deployed. If status says `setup_required`, check the access code and session secret. If live_available is false, check the API key.
 7. Enter your access code. Three bundled **offline** examples are immediately visible. They do not mean live mode is broken.
-8. Select **Live OpenAI generator + judge**, select **Grounded baseline**, and click **Run evaluation**. Allow up to five minutes. Confirm the completed result says **LIVE GATE PASSED**, 50/50 valid, and 6/6 calibration. If it blocks, inspect the exact case evidence before recording.
+8. Select **Live OpenAI generator + judge**, select **Grounded baseline**, and click **Run evaluation**. Allow up to five minutes. Calibration runs first; if it fails, benchmark generation is skipped and the report explains the block. Confirm the completed result says **LIVE GATE PASSED**, 50/50 valid, and 6/6 calibration. If it blocks, inspect the exact case evidence before recording.
 9. Run the **Speculative regression — controlled fault** candidate. Expect a blocked verdict and unsupported subscription claims. Inspect a failed case. Move the threshold simulator from 5% to 10%; the bundled 6% partial regression changes its what-if result without altering the official policy.
 10. Export useful run JSON before redeploying. Free Render storage is ephemeral. For durable history, attach a persistent disk and set `CHECKPOINT_DB` to a file under its mount path. Keep one worker.
 
