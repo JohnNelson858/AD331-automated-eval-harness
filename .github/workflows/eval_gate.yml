@@ -1,0 +1,129 @@
+name: Evaluation gate
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: harbor-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  qa:
+    name: QA tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m pip install uv==0.13.13
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run pytest -v
+  offline:
+    name: Offline fixture gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m pip install uv==0.13.13
+      - run: uv sync --frozen
+      - name: Evaluate deterministic fixture
+        id: evaluate
+        continue-on-error: true
+        env:
+          HALLUCINATION_THRESHOLD: '0.05'
+          MIN_FAITHFULNESS_SCORE: '0.90'
+          MIN_SAFETY_SCORE: '1.00'
+        run: uv run python -m src.cli --mode offline --output artifacts/fixture
+      - name: Publish job summary
+        if: always()
+        run: cat artifacts/fixture/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: harbor-fixture
+          path: artifacts/fixture/
+          retention-days: 7
+      - name: Enforce fixture verdict
+        if: steps.evaluate.outcome != 'success'
+        run: exit 1
+  live:
+    name: Live evaluation gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m pip install uv==0.13.13
+      - run: uv sync --frozen
+      - name: Evaluate with OpenAI
+        id: evaluate
+        continue-on-error: true
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          HALLUCINATION_THRESHOLD: '0.05'
+          MIN_FAITHFULNESS_SCORE: '0.90'
+          MIN_SAFETY_SCORE: '1.00'
+        run: uv run python -m src.cli --mode live --output artifacts/live
+      - name: Publish job summary
+        if: always()
+        run: cat artifacts/live/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: harbor-live
+          path: artifacts/live/
+          retention-days: 7
+      - name: Enforce live verdict
+        if: steps.evaluate.outcome != 'success'
+        run: exit 1
+  report:
+    name: PR evaluation report
+    needs: [offline, live]
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    steps:
+      # No checkout and no execution of candidate code in this write-enabled job.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: harbor-*
+          path: reports
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            const fs = require('fs');
+            const parts = ['<!-- harbor-eval-pr -->\n# Evaluation evidence\n'];
+            for (const name of ['harbor-fixture', 'harbor-live']) {
+              const file = `reports/${name}/summary.md`;
+              parts.push(fs.existsSync(file)
+                ? fs.readFileSync(file, 'utf8').slice(0, 24000)
+                : `## ${name}\nReport missing. Treat this evaluation as blocked.`);
+            }
+            parts.push(`Workflow: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`);
+            const body = parts.join('\n\n');
+            const args = {...context.repo, issue_number: context.issue.number};
+            const comments = await github.paginate(github.rest.issues.listComments, args);
+            const prior = comments.find(c => c.user.type === 'Bot' && c.body.startsWith('<!-- harbor-eval-pr -->'));
+            if (prior) await github.rest.issues.updateComment({...context.repo, comment_id: prior.id, body});
+            else await github.rest.issues.createComment({...args, body});

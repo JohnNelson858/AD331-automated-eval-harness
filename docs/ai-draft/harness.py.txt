@@ -1,0 +1,9 @@
+# Initial AI-generated draft, preserved before audit. Not imported or executable.
+async def run(cases, pipeline, judge):
+    rows = []
+    for case in cases:
+        answer = await pipeline.generate(case.model_dump())
+        score = await judge(case.query, answer, case.context)
+        rows.append(score)
+    hallucination_rate = sum(r.hallucination_detected for r in rows) / len(rows)
+    return 0 if hallucination_rate < 0.05 else 1

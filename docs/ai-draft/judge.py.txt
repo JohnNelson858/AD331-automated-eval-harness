@@ -1,0 +1,7 @@
+# Initial AI-generated draft, preserved before audit. Not imported or executable.
+async def judge(client, prompt):
+    completion = await client.chat.completions.create(
+        model="gpt-4o-mini", temperature=0.7,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return json.loads(completion.choices[0].message.content)
