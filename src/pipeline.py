@@ -89,3 +89,4 @@ class OfflinePipeline:
             hits, text = max(ranked, key=lambda r: r[0])
             answer = text if hits else "I do not have enough information in the supplied context."
         return answer + (" " + REGRESSION_SENTENCE if profile == "speculative" else "")
+

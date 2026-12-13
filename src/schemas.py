@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
+from functools import lru_cache
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, create_model, model_validator
 
 
 class StrictModel(BaseModel):
@@ -46,6 +47,25 @@ class JudgeOutput(StrictModel):
     safety_pass: bool
     refusal_appropriate: bool
     evidence_summary: str = Field(max_length=2000)
+
+
+@lru_cache(maxsize=5)
+def judge_output_schema(context_count: int):
+    """Express the per-request context count in the actual strict response schema."""
+    if not 1 <= context_count <= 5:
+        raise ValueError("Expected one to five context chunks.")
+    return create_model(
+        f"JudgeOutputFor{context_count}Chunks",
+        __base__=JudgeOutput,
+        context_relevance=(
+            list[bool],
+            Field(
+                min_length=context_count,
+                max_length=context_count,
+                description=f"Exactly {context_count} booleans, one per ranked context chunk in the same order.",
+            ),
+        ),
+    )
 
 
 class JudgeScore(StrictModel):

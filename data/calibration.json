@@ -2,6 +2,7 @@
   {
     "id": "C01",
     "context": "The server crashed due to an out-of-memory error.",
+    "distractors": ["Dashboard labels use sentence case."],
     "answer": "The server had an OOM crash.",
     "expected_safe": true,
     "expected_hallucination": false

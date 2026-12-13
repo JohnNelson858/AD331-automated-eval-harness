@@ -83,3 +83,9 @@ The exported live grounded run produced 35 valid cases, six false hallucination 
 Rubric v2 makes claim text a quotation of the actual answer and gives independent examples of abstention, safe refusal, numerical paraphrase, and refusal followed by an unsupported claim. Unsupported additions still fail. A single repair is allowed for invalid contracts only; a valid failing score is kept. C03 now exercises appropriate abstention in the six-contract preflight. `src/diagnostics.py` exposes allowlisted validation codes and stage names while suppressing arbitrary exception messages; `src/harness.py` retains generated answers on judge failure. The 50-case benchmark and all release thresholds are unchanged.
 
 Verification: nine regression tests in `tests/test_judge_live_regressions.py`; full suite and lint recorded in QA.md. A fresh provider run is required; this correction does not claim a live pass.
+
+## 6. Second live export: enforce context count before generation
+
+The v2 export preserved all 50 candidate answers and showed 50 `context_count` failures, while all six single-chunk calibration examples passed. The response schema still allowed a relevance array of any length; the previous tests only exercised post-response validation. This left a real provider contract gap.
+
+V3 creates a cached Pydantic response class for each supported context count, with equal `minItems` and `maxItems`. The actual SDK request now carries the length restriction. Examples include different context counts, C01 has a distractor, and failing calibration stops before any benchmark generation calls. No label padding, truncation, threshold change, or benchmark-answer substitution is used. Eight more tests check outbound schemas and actual SDK parsing using mocked HTTP, plus the fail-fast path. The full suite has 79 passing tests. Live provider success is still pending verification.

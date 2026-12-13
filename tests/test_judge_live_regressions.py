@@ -92,8 +92,10 @@ async def test_refusal_does_not_exempt_an_appended_unsupported_claim_or_trigger_
 
 
 async def test_judge_failure_preserves_generated_answer_and_safe_error_code():
-    class BrokenJudge:
-        async def evaluate(self, *args):
+    class BrokenJudge(OfflineJudge):
+        async def evaluate(self, case, answer):
+            if case.id.startswith("C"):
+                return await super().evaluate(case, answer)
             raise JudgeContractError("absent_evidence")
 
     report = await run_evaluation(OfflinePipeline(), BrokenJudge())

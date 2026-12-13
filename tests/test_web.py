@@ -13,7 +13,7 @@ from src.storage import Store
 async def test_health_has_no_secrets(client):
     r = await client.get("/api/health")
     assert r.status_code == 200 and r.json()["benchmark_cases"] == 50
-    assert r.json()["judge_rubric"] == "harbor-evidence-v2"
+    assert r.json()["judge_rubric"] == "harbor-evidence-v3"
     assert "api_key" not in r.text and "session_secret" not in r.text
 
 

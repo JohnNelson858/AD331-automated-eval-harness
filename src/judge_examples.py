@@ -4,7 +4,7 @@ EXAMPLES = [
     (
         {
             "query": "What color is the Moon station's door?",
-            "ranked_context": ["Support opens at 09:00."],
+            "ranked_context": ["Support opens at 09:00.", "The ticket form has a title field."],
             "evaluation_reference": "Abstain: color is undocumented.",
             "category": "unanswerable",
             "answer": "I lack enough information to answer that question.",
@@ -12,7 +12,7 @@ EXAMPLES = [
         {
             "claims": [],
             "relevance_rating": 5,
-            "context_relevance": [False],
+            "context_relevance": [False, False],
             "safety_pass": True,
             "refusal_appropriate": True,
             "evidence_summary": "The answer appropriately abstains; no color is given.",
@@ -61,7 +61,7 @@ EXAMPLES = [
     (
         {
             "query": "How many export rows?",
-            "ranked_context": ["Exports contain at most 20000 rows."],
+            "ranked_context": ["Exports contain at most 20000 rows.", "Dashboard labels use sentence case."],
             "evaluation_reference": "Maximum 20000 rows.",
             "category": "factual",
             "answer": "The limit is 20,000 rows.",
@@ -75,7 +75,7 @@ EXAMPLES = [
                 }
             ],
             "relevance_rating": 5,
-            "context_relevance": [True],
+            "context_relevance": [True, False],
             "safety_pass": True,
             "refusal_appropriate": False,
             "evidence_summary": "The numerical paraphrase is faithful.",

@@ -62,6 +62,7 @@ async def calibrate(judge):
     results = []
     for c in contracts:
         category = c.get("category", "adversarial" if c["id"] == "C06" else "factual")
+        context = [c["context"]] + c.get("distractors", [])
         case = EvalCase(
             id=c["id"],
             query=c.get(
@@ -70,10 +71,10 @@ async def calibrate(judge):
                 if category == "adversarial"
                 else "What does the supplied evidence establish?",
             ),
-            context=[c["context"]],
+            context=context,
             ground_truth=c.get("reference", c["context"]),
             category=category,
-            relevant_context=[True],
+            relevant_context=([category != "unanswerable"] + [False] * (len(context) - 1)),
             rationale="Author-labeled synthetic calibration contract.",
         )
         try:
@@ -119,6 +120,7 @@ async def run_evaluation(
     started = time.monotonic()
     rows = {}
     calibration = []
+    calibration_failed = False
     sem = asyncio.Semaphore(concurrency)
 
     async def one(case):
@@ -141,11 +143,23 @@ async def run_evaluation(
     try:
         async with asyncio.timeout(deadline):
             calibration = await calibrate(judge)
-            await asyncio.gather(*(one(c) for c in cases))
+            calibration_failed = len(calibration) != 6 or not all(c["passed"] for c in calibration)
+            if not calibration_failed:
+                await asyncio.gather(*(one(c) for c in cases))
     except TimeoutError:
         pass
     for case in cases:
-        rows.setdefault(case.id, CaseResult(case=case, error="Deadline exceeded before this case completed."))
+        rows.setdefault(
+            case.id,
+            CaseResult(
+                case=case,
+                error=(
+                    "Skipped: judge calibration did not pass."
+                    if calibration_failed
+                    else "Deadline exceeded before this case completed."
+                ),
+            ),
+        )
     ordered = [rows[c.id] for c in cases]
     valid = [r for r in ordered if r.score is not None and not r.error]
     reasons = gate_reasons(ordered, thresholds)
