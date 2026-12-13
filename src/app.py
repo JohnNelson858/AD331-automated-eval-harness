@@ -15,7 +15,7 @@ from pydantic import Field
 
 from src.config import Settings
 from src.harness import ROOT, gate_reasons, run_evaluation
-from src.judge import OfflineJudge, OpenAIJudge
+from src.judge import RUBRIC_VERSION, OfflineJudge, OpenAIJudge
 from src.pipeline import OfflinePipeline, OpenAIPipeline
 from src.schemas import RunReport, StrictModel, Thresholds
 from src.storage import Store
@@ -111,6 +111,7 @@ def create_app(settings=None, store=None, live_factory=None):
             "service": "Harbor Eval",
             "benchmark_cases": 50,
             "live_available": bool(settings.openai_api_key),
+            "judge_rubric": RUBRIC_VERSION,
         }
 
     @app.post("/api/login")

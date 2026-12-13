@@ -4,7 +4,7 @@
 
 Executed from the repository root: `uv sync --frozen`, `uv run ruff check .`, and `uv run pytest -q`.
 
-Result: **62 passed**. Ruff passes. No real OpenAI calls or credentials were used in this suite.
+Result after the first live-run correction: **71 passed**. Ruff passes. No real OpenAI calls or credentials were used in this suite.
 
 Coverage includes the exact hallucination boundary (5% passes, 6% fails), mean faithfulness boundary, independent zero-tolerance safety gate, missing and empty results, real CLI process exit codes, concurrency limits, whole-run deadlines, six authored calibration samples, computed claim scores, rejected fabricated evidence, actual OpenAI SDK request/response parsing through an HTTP mock, generation-label isolation, workflow triggers and least-privilege permissions, action SHA pins, signed sessions, same-origin POST checks, request size limits including chunked bodies, per-session storage isolation, persistent budgets, overlap rejection, and full authenticated API execution.
 
@@ -24,6 +24,24 @@ A local Chromium/Playwright smoke test used the running FastAPI service and its 
 The browser check caught a mobile grid minimum-width overflow. The CSS was corrected and the complete smoke test passed on the next run. Desktop and mobile screenshots were visually reviewed during development.
 
 ## Evidence boundaries
+
+### First live deployment report and correction
+
+The student exported a real grounded live run with 35/50 valid results and 6/6 original calibration contracts.
+Six valid rows incorrectly penalized appropriate abstentions. Some judge claims were copied from context or
+the evaluation reference instead of the answer. Fifteen rows contained only a generic ValueError and had
+lost their generated answers, so their precise validation failures cannot be reconstructed from that export.
+
+Rubric v2 adds independent examples for abstention, safe refusal, refusal plus an unsupported claim, and
+numeric paraphrase. Live claims must quote the candidate answer; supported evidence must still quote context.
+An invalid output receives at most one contract repair; a valid failing score is never retried. A second invalid
+output remains an error. Six calibration contracts remain required; C03 now checks appropriate abstention.
+Error rows retain the generated answer and an allowlisted stage/code, without exposing provider response bodies.
+
+Nine additional regression tests cover these contracts, bounded repair, unchanged failing scores, and diagnostics.
+The versioned 50-case benchmark and release thresholds were not changed. The three bundled historical offline
+reports retain their original v1 provenance. A fresh live Render run is still required to verify provider behavior
+after the correction; passing mocked contracts is not live-model proof.
 
 The offline baseline completes all 50 cases with six passing calibration contracts. The deliberate full regression records unsupported claims and a blocked verdict. The partial fixture records three hallucinating cases out of 50 (6%) for the simulator.
 
